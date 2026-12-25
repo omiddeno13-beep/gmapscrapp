@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Google Maps Deep Scrape — اجرای آنلاین</title>
+<style>
+  :root{
+    --bg:#0b1020; --card:#151b33; --card2:#1b2442; --line:#2a3560;
+    --text:#e8ecf8; --muted:#9aa7cc; --accent:#2dd4bf; --accent2:#818cf8;
+    --danger:#f87171; --warn:#fbbf24; --ok:#34d399; --radius:14px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Tahoma,"Segoe UI",system-ui,sans-serif;background:
+    radial-gradient(1100px 500px at 85% -10%,#23307a55,transparent),
+    radial-gradient(900px 500px at 5% 0%,#0f766e44,transparent),var(--bg);
+    color:var(--text);line-height:1.7}
+  .wrap{max-width:1080px;margin:0 auto;padding:24px 16px 64px}
+  header{text-align:center;padding:28px 0 8px}
+  header h1{font-size:clamp(22px,4vw,34px);margin:0 0 6px}
+  header h1 .en{direction:ltr;display:inline-block;background:linear-gradient(90deg,var(--accent),var(--accent2));
+    -webkit-background-clip:text;background-clip:text;color:transparent;font-weight:800}
+  header p{color:var(--muted);margin:4px 0}
+  .badge{display:inline-block;padding:2px 12px;border-radius:999px;font-size:13px;border:1px solid var(--line)}
+  .badge.ok{color:var(--ok);border-color:#34d39966}
+  .badge.warn{color:var(--warn);border-color:#fbbf2466}
+  .card{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);
+    border-radius:var(--radius);padding:20px;margin-top:20px;box-shadow:0 10px 30px #00000055}
+  .card h2{margin:0 0 4px;font-size:19px}
+  .card h2 .num{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));color:#08111f;font-weight:800;margin-left:8px;font-size:15px}
+  .hint{color:var(--muted);font-size:13.5px;margin:0 0 14px}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  .tabs button{background:#0f1730;color:var(--muted);border:1px solid var(--line);border-radius:999px;
+    padding:7px 16px;cursor:pointer;font-family:inherit;font-size:14px}
+  .tabs button.active{background:linear-gradient(90deg,var(--accent),var(--accent2));color:#08111f;font-weight:700;border-color:transparent}
+  label{display:block;font-size:13.5px;color:var(--muted);margin:10px 0 4px}
+  input[type=text],input[type=password],input[type=number],textarea,select{
+    width:100%;background:#0c1329;border:1px solid var(--line);border-radius:10px;color:var(--text);
+    padding:10px 12px;font-family:inherit;font-size:14.5px;direction:ltr;text-align:left}
+  input.fa-ta,textarea{direction:rtl;text-align:right}
+  textarea{min-height:96px;resize:vertical;font-family:Consolas,monospace;line-height:1.6}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:640px){.row{grid-template-columns:1fr}}
+  .btn{background:linear-gradient(90deg,var(--accent),var(--accent2));color:#08111f;border:0;border-radius:10px;
+    padding:11px 22px;font-family:inherit;font-weight:700;font-size:15px;cursor:pointer;margin-top:16px}
+  .btn:hover{filter:brightness(1.12)} .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn.secondary{background:#0f1730;color:var(--text);border:1px solid var(--line)}
+  .btn.danger{background:linear-gradient(90deg,#f87171,#fb923c)}
+  .radio-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+  .radio-card{flex:1;min-width:210px;border:1px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer;background:#0c1329}
+  .radio-card input{accent-color:var(--accent);margin-left:6px}
+  .radio-card b{display:block}
+  .radio-card span{color:var(--muted);font-size:12.5px}
+  .radio-card.sel{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+  pre.log{background:#070b18;border:1px solid var(--line);border-radius:12px;padding:14px;direction:ltr;text-align:left;
+    font-family:Consolas,Menlo,monospace;font-size:12.5px;line-height:1.55;max-height:380px;overflow:auto;white-space:pre-wrap;word-break:break-word}
+  .hidden{display:none!important}
+  .kv{display:flex;gap:18px;flex-wrap:wrap;margin:10px 0}
+  .kv div{background:#0c1329;border:1px solid var(--line);border-radius:10px;padding:8px 16px}
+  .kv b{color:var(--accent)} .kv span{color:var(--muted);font-size:12px;display:block}
+  .tablewrap{overflow:auto;border:1px solid var(--line);border-radius:12px;max-height:420px;margin-top:12px}
+  table{border-collapse:collapse;width:100%;font-size:12.5px;white-space:nowrap}
+  th,td{padding:7px 10px;border-bottom:1px solid #ffffff12;text-align:left;direction:ltr}
+  th{background:#0c1329;position:sticky;top:0;color:var(--accent)}
+  .err{background:#3b1116;border:1px solid #f8717166;color:#fecaca;border-radius:10px;padding:10px 14px;margin-top:12px;font-size:13.5px}
+  .note{background:#14202e;border:1px solid #2dd4bf55;color:#bfe9e1;border-radius:10px;padding:10px 14px;margin-top:12px;font-size:13.5px}
+  footer{color:var(--muted);text-align:center;font-size:12.5px;margin-top:28px}
+  .spin{display:inline-block;width:14px;height:14px;border:2px solid #08111f55;border-top-color:#08111f;border-radius:50%;animation:sp 1s linear infinite;vertical-align:-2px}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .ltr{direction:ltr;display:inline-block}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>اسکرپ عمیق Google Maps <span class="en">Deep Scrape</span></h1>
+  <p>ساخت لیست کسب‌وکارها از نقشه — لوکیشن، پایلوت، اجرای کامل، تحلیل و فیلتر؛ همه در مرورگر</p>
+  <span id="healthBadge" class="badge warn">در حال اتصال به سرور…</span>
+</header>
+
+<!-- STEP 1 -->
+<section class="card">
+  <h2><span class="num">۱</span> آماده‌سازی لیست لوکیشن‌ها</h2>
+  <p class="hint">نقطه شروع هر اسکرپ یک فایل <span class="ltr">locations.json</span> است. یکی از روش‌ها را انتخاب کنید:</p>
+
+  <div class="tabs" id="prepTabs">
+    <button data-mode="cities" class="active">شهرها (هلند و…)</button>
+    <button data-mode="us-zips">زیپ‌های آمریکا</button>
+    <button data-mode="sample-uk">نمونه UK</button>
+    <button data-mode="sample-us">نمونه US</button>
+  </div>
+
+  <div id="prep-cities">
+    <label>فایل CSV شهرها (ستون‌ها: name, population, state, lat, lng — اگر lat/lng باشد ژئوکد آنلاین لازم نیست)</label>
+    <textarea id="citiesCsv" spellcheck="false">name,population,state,lat,lng
+Amsterdam,935000,Noord-Holland,52.3702,4.8952
+Rotterdam,670000,Zuid-Holland,51.9244,4.4777
+Utrecht,360000,Utrecht,52.0907,5.1214
+Eindhoven,240000,Noord-Brabant,51.4416,5.4697
+Groningen,235000,Groningen,53.2194,6.5665
+Maastricht,120000,Limburg,50.8514,5.6909</textarea>
+    <div class="row">
+      <div><label>کد کشور (برای ژئوکد/بایاس)</label><input type="text" id="prepCountry" value="nl"></div>
+      <div><label>&nbsp;</label><div class="hint" style="margin:12px 0 0">بدون lat/lng، شهرها از Wikipedia ژئوکد می‌شوند (نیازمند اینترنت سرور).</div></div>
+    </div>
+  </div>
+
+  <div id="prep-us-zips" class="hidden">
+    <div class="row">
+      <div><label>ایالت‌ها (کد دوحرفی، جدا با کاما)</label><input type="text" id="usStates" value="PA,NJ,DE,MD,VA"></div>
+      <div><label>حداقل جمعیت هر زیپ</label><input type="number" id="usMinPop" value="5000" min="0" step="500"></div>
+    </div>
+  </div>
+
+  <div id="prep-sample" class="hidden">
+    <p class="hint">از فایل نمونه واقعی پروژه استفاده می‌شود (۲۵ لوکیشن اول اسکرپ‌های تولیدی قبلی).</p>
+  </div>
+
+  <button class="btn" id="btnPrepare">ساخت locations.json</button>
+  <div id="prepError"></div>
+  <div id="prepResult" class="hidden">
+    <div class="kv">
+      <div><span>تعداد لوکیشن</span><b id="prepCount">۰</b></div>
+      <div><span>شناسه جاب</span><b class="ltr" id="prepJobId">—</b></div>
+    </div>
+    <div class="tablewrap"><table id="prepTable"></table></div>
+    <pre class="log" id="prepLog" style="margin-top:12px"></pre>
+  </div>
+</section>
+
+<!-- STEP 2 -->
+<section class="card">
+  <h2><span class="num">۲</span> پیکربندی و اجرای اسکرپ</h2>
+  <p class="hint">حالت <b>نمایشی آفلاین</b> کل مسیر را بدون کلید و اینترنت با داده ساختگی اجرا می‌کند تا خروجی واقعی ببینید. حالت <b>واقعی</b> به کلید RapidAPI نیاز دارد و مستقیم به API وصل می‌شود.</p>
+
+  <label>پریست عمودی (Vertical) — کوئری‌ها و کشور را پر می‌کند</label>
+  <select id="preset">
+    <option value="custom">سفارشی…</option>
+    <option value="nl-dentist">دندانپزشک — هلند</option>
+    <option value="uk-venues">سالن موسیقی — UK</option>
+    <option value="us-clinics">کلینیک روان‌پزشکی — US</option>
+  </select>
+
+  <div class="row">
+    <div><label>نام پروژه (پیشوند فایل خروجی)</label><input type="text" id="projectName" value="web_scrape"></div>
+    <div><label>کشور — COUNTRY ‏(مثل nl / us / uk، خالی = بدون بایاس)</label><input type="text" id="scrapeCountry" value="nl"></div>
+  </div>
+  <div class="row">
+    <div><label>تعداد Worker موازی</label><input type="number" id="workers" value="3" min="1" max="10"></div>
+    <div><label>نوع اجرا</label>
+      <select id="runType"><option value="pilot">پایلوت (۱۰ لوکیشن اول)</option><option value="full">کامل (همه لوکیشن‌ها)</option></select>
+    </div>
+  </div>
+
+  <label>کوئری‌های جستجو — هر خط یک کوئری (۴ تا ۶ کوئری متعامد بهترین نتیجه را می‌دهد)</label>
+  <textarea id="queries" spellcheck="false">tandarts
+tandartspraktijk
+mondzorg kliniek
+orthodontist</textarea>
+
+  <label>حالت اجرا</label>
+  <div class="radio-row">
+    <label class="radio-card sel" id="cardMock"><input type="radio" name="scrapeMode" value="mock" checked><b>نمایشی آفلاین (Mock)</b><span>بدون کلید و اینترنت؛ داده ساختگی، خروجی CSV واقعی</span></label>
+    <label class="radio-card" id="cardReal"><input type="radio" name="scrapeMode" value="real"><b>واقعی — RapidAPI</b><span>نیازمند کلید اشتراک RapidAPI و اینترنت سرور</span></label>
+  </div>
+
+  <div id="apiKeyBox" class="hidden">
+    <label>کلید RapidAPI — فقط برای همین اجرا به فرایند اسکرپر داده می‌شود؛ روی دیسک ذخیره یا لاگ نمی‌شود</label>
+    <input type="password" id="apiKey" placeholder="x-rapidapi-key" autocomplete="off">
+    <div class="note">⚠️ کلید را فقط اینجا وارد کنید. هرگز آن را در چت، گیت یا فایل کد قرار ندهید. این صفحه روی همین سرور اجرا می‌شود؛ اگر سرور عمومی است، برای اجرای واقعی بهتر است روی ماشین شخصی خودتان اجرا کنید.</div>
+  </div>
+
+  <button class="btn" id="btnScrape">▶ شروع اسکرپ</button>
+  <span id="scrapeState" style="margin-right:12px;color:var(--muted)"></span>
+  <div id="scrapeError"></div>
+  <pre class="log hidden" id="scrapeLog" style="margin-top:14px"></pre>
+</section>
+
+<!-- STEP 3 -->
+<section class="card">
+  <h2><span class="num">۳</span> نتایج، تحلیل و فیلتر</h2>
+  <p class="hint">بعد از پایان اجرا، خروجی CSV را ببینید، دانلود کنید، تحلیل پایلوت بگیرید و در صورت نیاز رکوردها را فیلتر کنید.</p>
+
+  <div class="kv">
+    <div><span>ردیف‌های یکتا</span><b id="resRows">—</b></div>
+    <div><span>فایل خروجی</span><b class="ltr" id="resFile">—</b></div>
+  </div>
+
+  <button class="btn secondary" id="btnRefresh">↻ تازه‌سازی نتایج</button>
+  <button class="btn secondary" id="btnAnalyze">تحلیل پایلوت</button>
+  <a id="btnDownload" class="btn secondary hidden" style="display:inline-block;text-decoration:none" href="#">⬇ دانلود CSV</a>
+
+  <div class="tablewrap hidden" id="resTableWrap"><table id="resTable"></table></div>
+  <div id="resError"></div>
+
+  <h3 style="margin:22px 0 4px">آمار و فیلتر خروجی</h3>
+  <button class="btn secondary" id="btnStats">آمار توزیع (post_filter stats)</button>
+  <div class="row" style="margin-top:8px">
+    <div><label>حذف بر اساس نوع اصلی (مثل Hotel)</label><input type="text" id="filterTypes" value="Hotel"></div>
+    <div><label>&nbsp;</label>
+      <label style="display:inline"><input type="checkbox" id="filterApply"> اعمال واقعی (پیش‌فرض: فقط پیش‌نمایش)</label>
+    </div>
+  </div>
+  <button class="btn danger" id="btnDrop">حذف رکوردهای منطبق</button>
+  <pre class="log hidden" id="toolLog" style="margin-top:14px"></pre>
+</section>
+
+<footer>
+  موتور اسکرپ: <span class="ltr">scripts/scraper.py</span> ‏• خروجی‌ها در پوشه <span class="ltr">runs/&lt;job&gt;/</span> سرور ذخیره می‌شوند ‏• کلید API هرگز روی دیسک نوشته نمی‌شود
+</footer>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const faNum = n => Number(n).toLocaleString("fa-IR");
+let jobId = null, pollTimer = null, prepMode = "cities";
+
+async function api(path, opts = {}) {
+  const r = await fetch(path, Object.assign({headers: {"Content-Type": "application/json"}}, opts));
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || ("HTTP " + r.status));
+  return data;
+}
+function showErr(el, msg) {
+  el.innerHTML = msg ? `<div class="err">${msg}</div>` : "";
+}
+function esc(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+/* health */
+api("/api/health").then(d => {
+  const b = $("healthBadge");
+  b.className = "badge ok"; b.textContent = "سرور آنلاین است" + (d.rapidapi_key_in_server_env ? " • کلید در محیط سرور هست" : "");
+}).catch(() => { const b = $("healthBadge"); b.className = "badge warn"; b.textContent = "اتصال به سرور برقرار نشد"; });
+
+/* step 1: tabs */
+$("prepTabs").addEventListener("click", e => {
+  const btn = e.target.closest("button"); if (!btn) return;
+  prepMode = btn.dataset.mode;
+  document.querySelectorAll("#prepTabs button").forEach(b => b.classList.toggle("active", b === btn));
+  $("prep-cities").classList.toggle("hidden", prepMode !== "cities");
+  $("prep-us-zips").classList.toggle("hidden", prepMode !== "us-zips");
+  $("prep-sample").classList.toggle("hidden", !(prepMode === "sample-uk" || prepMode === "sample-us"));
+});
+
+$("btnPrepare").addEventListener("click", async () => {
+  showErr($("prepError"), ""); $("btnPrepare").disabled = true;
+  const body = {mode: prepMode};
+  if (prepMode === "cities") { body.cities_csv = $("citiesCsv").value; body.country = $("prepCountry").value; }
+  if (prepMode === "us-zips") { body.states = $("usStates").value; body.min_pop = Number($("usMinPop").value || 5000); }
+  try {
+    const d = await api("/api/prepare", {method: "POST", body: JSON.stringify(body)});
+    jobId = d.job_id;
+    $("prepResult").classList.remove("hidden");
+    $("prepCount").textContent = faNum(d.count);
+    $("prepJobId").textContent = d.job_id;
+    $("prepLog").textContent = d.output || "";
+    const t = $("prepTable");
+    if (d.preview && d.preview.length) {
+      const cols = Object.keys(d.preview[0]);
+      t.innerHTML = "<tr>" + cols.map(c => `<th>${esc(c)}</th>`).join("") + "</tr>" +
+        d.preview.map(r => "<tr>" + cols.map(c => `<td>${esc(r[c])}</td>`).join("") + "</tr>").join("");
+    }
+    showErr($("prepError"), "");
+  } catch (e) { showErr($("prepError"), esc(e.message)); }
+  $("btnPrepare").disabled = false;
+});
+
+/* step 2: presets + mode cards */
+const PRESETS = {
+  "nl-dentist": {country: "nl", project: "nl_tandarts", queries: ["tandarts", "tandartspraktijk", "mondzorg kliniek", "orthodontist"]},
+  "uk-venues": {country: "", project: "uk_music_venues", queries: ["live music venue", "music venue", "concert hall", "comedy club", "arts centre"]},
+  "us-clinics": {country: "us", project: "us_psychiatric_clinics", queries: ["psychiatrist", "psychiatric clinic", "behavioral health", "mental health clinic", "psychiatric nurse practitioner"]},
+};
+$("preset").addEventListener("change", () => {
+  const p = PRESETS[$("preset"].value]; if (!p) return;
+  $("scrapeCountry").value = p.country; $("projectName").value = p.project;
+  $("queries").value = p.queries.join("\n");
+});
+
+document.querySelectorAll('input[name="scrapeMode"]').forEach(r => r.addEventListener("change", () => {
+  const real = document.querySelector('input[name="scrapeMode"]:checked').value === "real";
+  $("cardMock").classList.toggle("sel", !real);
+  $("cardReal").classList.toggle("sel", real);
+  $("apiKeyBox").classList.toggle("hidden", !real);
+}));
+
+async function pollStatus() {
+  if (!jobId) return;
+  try {
+    const d = await api(`/api/jobs/${jobId}/status`);
+    $("scrapeLog").classList.remove("hidden");
+    $("scrapeLog").textContent = d.log_tail || "(هنوز لاگی ثبت نشده…)";
+    $("scrapeLog").scrollTop = $("scrapeLog").scrollHeight;
+    if (d.running) {
+      $("scrapeState").innerHTML = '<span class="spin"></span> در حال اجرا…';
+    } else {
+      clearInterval(pollTimer); pollTimer = null;
+      $("btnScrape").disabled = false;
+      $("scrapeState").textContent = d.exit_code === 0 ? "اجرا تمام شد ✓" : "اجرا متوقف شد (exit=" + d.exit_code + ")";
+      $("scrapeState").style.color = d.exit_code === 0 ? "var(--ok)" : "var(--danger)";
+      loadResults().catch(() => {});
+    }
+  } catch (e) { /* keep polling quietly */ }
+}
+
+$("btnScrape").addEventListener("click", async () => {
+  showErr($("scrapeError"), "");
+  if (!jobId) { showErr($("scrapeError"), "ابتدا در مرحله ۱ لیست لوکیشن بسازید."); return; }
+  const queries = $("queries").value.split("\n").map(s => s.trim()).filter(Boolean);
+  const mode = document.querySelector('input[name="scrapeMode"]:checked').value;
+  const body = {job_id: jobId, queries, project_name: $("projectName").value,
+    country: $("scrapeCountry").value.trim() || null, workers: Number($("workers").value || 3),
+    run_type: $("runType").value, mode};
+  if (mode === "real") body.api_key = $("apiKey").value;
+  $("btnScrape").disabled = true;
+  $("scrapeState").textContent = "در حال شروع…"; $("scrapeState").style.color = "";
+  try {
+    await api("/api/scrape", {method: "POST", body: JSON.stringify(body)});
+    if (mode === "real") $("apiKey").value = "";  // clear from the page after handing off
+    $("scrapeLog").classList.remove("hidden"); $("scrapeLog").textContent = "";
+    pollStatus();
+    pollTimer = setInterval(pollStatus, 1500);
+  } catch (e) {
+    showErr($("scrapeError"), esc(e.message));
+    $("btnScrape").disabled = false; $("scrapeState").textContent = "";
+  }
+});
+
+/* step 3: results / analyze / filter */
+async function loadResults() {
+  showErr($("resError"), "");
+  if (!jobId) { showErr($("resError"), "هنوز جابی انتخاب نشده است."); return; }
+  try {
+    const d = await api(`/api/jobs/${jobId}/results`);
+    $("resRows").textContent = faNum(d.total);
+    $("resFile").textContent = d.file;
+    const dl = $("btnDownload"); dl.href = `/api/jobs/${jobId}/download`; dl.classList.remove("hidden");
+    const cols = ["name", "city", "search_query", "types", "rating", "review_count", "website", "full_address", "business_id"]
+      .filter(c => (d.fields || []).includes(c));
+    const t = $("resTable");
+    t.innerHTML = "<tr>" + cols.map(c => `<th>${esc(c)}</th>`).join("") + "</tr>" +
+      (d.rows || []).map(r => "<tr>" + cols.map(c => `<td>${esc(r[c])}</td>`).join("") + "</tr>").join("");
+    $("resTableWrap").classList.remove("hidden");
+  } catch (e) { showErr($("resError"), esc(e.message)); }
+}
+$("btnRefresh").addEventListener("click", () => loadResults().catch(() => {}));
+
+function showTool(text) {
+  const el = $("toolLog"); el.classList.remove("hidden"); el.textContent = text || "";
+}
+$("btnAnalyze").addEventListener("click", async () => {
+  if (!jobId) return showErr($("resError"), "هنوز جابی انتخاب نشده است.");
+  try { const d = await api(`/api/jobs/${jobId}/analyze`, {method: "POST", body: "{}"}); showTool(d.output); }
+  catch (e) { showErr($("resError"), esc(e.message)); }
+});
+$("btnStats").addEventListener("click", async () => {
+  if (!jobId) return showErr($("resError"), "هنوز جابی انتخاب نشده است.");
+  try { const d = await api(`/api/jobs/${jobId}/filter-stats`, {method: "POST", body: "{}"}); showTool(d.output); }
+  catch (e) { showErr($("resError"), esc(e.message)); }
+});
+$("btnDrop").addEventListener("click", async () => {
+  if (!jobId) return showErr($("resError"), "هنوز جابی انتخاب نشده است.");
+  try {
+    const d = await api(`/api/jobs/${jobId}/filter-drop`, {method: "POST",
+      body: JSON.stringify({primary_types: $("filterTypes").value, apply: $("filterApply").checked})});
+    showTool(d.output + "\n\n" + (d.applied ? "✅ حذف اعمال شد و بکاپ گرفته شد. نتایج تازه‌سازی می‌شود." : "این پیش‌نمایش بود؛ برای اعمال واقعی گزینه «اعمال واقعی» را تیک بزنید."));
+    if (d.applied) loadResults().catch(() => {});
+  } catch (e) { showErr($("resError"), esc(e.message)); }
+});
+</script>
+</body>
+</html>

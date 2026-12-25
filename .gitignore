@@ -29,3 +29,6 @@ venv/
 # OS noise
 .DS_Store
 Thumbs.db
+
+# Web UI run artifacts (per-job folders created by webapp/server.py)
+runs/
